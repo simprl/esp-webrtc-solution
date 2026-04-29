@@ -329,7 +329,7 @@
     </style>
 </head>
 <body>
-    <h1>ESP32 Doorbell WebRTC Test</h1>
+    <h1>ESP32-P4 WebRTC Video Test</h1>
 
     <div class="main-container">
         <div class="video-container">
@@ -348,7 +348,7 @@
                 <svg viewBox="0 0 24 24">
                     <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z"/>
                 </svg>
-                Call
+                Start Video
             </button>
             <button id="hangupButton" class="hangup-button" disabled>
                 <svg viewBox="0 0 24 24">
@@ -415,6 +415,8 @@
         let detectionEvents = [];
         let eventCounter = 0;
         let rtpTransformerEnabled = false;  // Default disabled
+        const receiveOnlyMode = true;
+        const enableDataChannelTest = false;
 
         const localVideo = document.getElementById('localVideo');
         const remoteVideo = document.getElementById('remoteVideo');
@@ -555,7 +557,7 @@
         // Call button click handler
         callButton.onclick = async () => {
             try {
-                if (!localStream) {
+                if (!receiveOnlyMode && !localStream) {
                     localStream = await navigator.mediaDevices.getUserMedia({
                         video: true,
                         audio: true
@@ -567,6 +569,8 @@
                 callButton.disabled = true;
                 callButton.classList.remove('ringing');
                 hangupButton.disabled = false;
+                statusDiv.textContent = receiveOnlyMode ? 'Waiting for board video stream...' : 'Waiting for call setup...';
+                statusDiv.className = 'connected';
             } catch (e) {
                 console.error('Error getting user media:', e);
                 statusDiv.textContent = 'Error: ' + e.message;
@@ -713,6 +717,10 @@
                     callButton.disabled = false;
                     callButton.classList.add('ringing');
                     hangupButton.disabled = false;
+                    if (receiveOnlyMode) {
+                        statusDiv.textContent = 'Board requests video session. Press Start Video.';
+                        statusDiv.className = 'connected';
+                    }
                     break;
                 case 'PEDESTRIAN_DETECTED':
                     console.log('Pedestrian detected...');
@@ -795,15 +803,8 @@
 
         function createPeerConnection() {
             const configuration = {
-                iceServers: [
-                    {
-                        urls: [
-                            'stun:stun.l.google.com:19302',
-                            'stun:stun1.l.google.com:19302'
-                        ]
-                    }
-                ],
-                iceCandidatePoolSize: 10,
+                iceServers: [],
+                iceCandidatePoolSize: 0,
                 bundlePolicy: 'max-bundle',
                 rtcpMuxPolicy: 'require',
                 sdpSemantics: 'unified-plan',
@@ -813,20 +814,18 @@
             try {
                 peerConnection = new RTCPeerConnection(configuration);
 
-                // Create two data channels
-                const dataChannel1 = peerConnection.createDataChannel('channel1');
-                const dataChannel2 = peerConnection.createDataChannel('channel2');
+                if (enableDataChannelTest) {
+                    // Debug data channels are optional and are disabled for the
+                    // first stable receive-only video path.
+                    const dataChannel1 = peerConnection.createDataChannel('channel1');
+                    const dataChannel2 = peerConnection.createDataChannel('channel2');
+                    setupDataChannel(dataChannel1);
+                    setupDataChannel(dataChannel2);
+                }
 
-                // Setup data channel 1
-                setupDataChannel(dataChannel1);
-
-                // Setup data channel 2
-                setupDataChannel(dataChannel2);
-
-                // Handle incoming data channels
                 peerConnection.ondatachannel = (event) => {
-                    console.log('Received data channel:', event.channel.label);
-                    setupDataChannel(event.channel);
+                    console.log('Unexpected data channel:', event.channel.label);
+                    event.channel.close();
                 };
 
                 // Monitor ICE connection state
@@ -895,20 +894,21 @@
                         throw new Error('Failed to create peer connection');
                     }
 
-                    if (!localStream) {
-                        localStream = await navigator.mediaDevices.getUserMedia({
-                            video: true,
-                            audio: true
-                        });
-                        localVideo.srcObject = localStream;
-                    }
+                    if (!receiveOnlyMode) {
+                        if (!localStream) {
+                            localStream = await navigator.mediaDevices.getUserMedia({
+                                video: true,
+                                audio: true
+                            });
+                            localVideo.srcObject = localStream;
+                        }
 
-                    // Add local stream
-                    if (localStream) {
-                        console.log('Adding local tracks to peer connection');
-                        localStream.getTracks().forEach(track => {
-                            peerConnection.addTrack(track, localStream);
-                        });
+                        if (localStream) {
+                            console.log('Adding local tracks to peer connection');
+                            localStream.getTracks().forEach(track => {
+                                peerConnection.addTrack(track, localStream);
+                            });
+                        }
                     }
                 }
 
@@ -1078,6 +1078,8 @@
             callButton.classList.remove('ringing');
             hangupButton.disabled = true;
             openDoorButton.disabled = false;
+            statusDiv.textContent = receiveOnlyMode ? 'Ready. Press Start Video.' : 'Connected to signaling server';
+            statusDiv.className = 'connected';
             // Initialize detection events display
             updateEventCount();
             // Initialize RTP transformer button state

@@ -19,6 +19,8 @@
 #include <string.h>
 #include <inttypes.h>
 
+#include "webrtc_server_ws_signaling.c"
+
 #define TAG "DOOR_BELL"
 
 // Customized commands
@@ -543,15 +545,7 @@ int start_webrtc(char *url)
     esp_webrtc_cfg_t cfg = {
         .peer_cfg = {
             .audio_info = {
-#ifdef WEBRTC_SUPPORT_OPUS
-                .codec = ESP_PEER_AUDIO_CODEC_OPUS,
-                .sample_rate = 16000,
-                .channel = 2,
-#else
-                .codec = ESP_PEER_AUDIO_CODEC_G711A,
-                .sample_rate = 8000,
-                .channel = 1,
-#endif
+                .codec = ESP_PEER_AUDIO_CODEC_NONE,
             },
             .video_info = {
                 .codec = ESP_PEER_VIDEO_CODEC_H264,
@@ -559,24 +553,23 @@ int start_webrtc(char *url)
                 .height = VIDEO_HEIGHT,
                 .fps = VIDEO_FPS,
             },
-            .audio_dir = ESP_PEER_MEDIA_DIR_SEND_RECV,
+            .audio_dir = ESP_PEER_MEDIA_DIR_NONE,
             .video_dir = ESP_PEER_MEDIA_DIR_SEND_ONLY,
             .on_custom_data = door_bell_on_cmd,
-            // Add following data channel callback for more accurate control over data channel
-            .on_channel_open = webrtc_data_channel_opened,
-            .on_data = webrtc_on_data,
-            .on_channel_close = webrtc_data_channel_closed,
-            .enable_data_channel = true,
-            .manual_ch_create = true, // If work as SCTP client disable create data channel automatically
+            .on_channel_open = NULL,
+            .on_data = NULL,
+            .on_channel_close = NULL,
+            .enable_data_channel = false,
+            .manual_ch_create = false,
             .no_auto_reconnect = true, // No auto connect peer when signaling connected
             .extra_cfg = &peer_cfg,
             .extra_size = sizeof(peer_cfg),
         },
         .signaling_cfg = {
-            .signal_url = url,
+            .signal_url = url ? url : SIGNALING_WS_URL,
         },
         .peer_impl = esp_peer_get_default_impl(),
-        .signaling_impl = esp_signaling_get_http_impl(),
+        .signaling_impl = esp_signaling_get_server_ws_impl(),
     };
     int ret = esp_webrtc_open(&cfg, &webrtc);
     if (ret != 0) {
@@ -594,13 +587,9 @@ int start_webrtc(char *url)
     // Pre-configuration for all sink
     esp_capture_sink_cfg_t sink_cfg = {
         .audio_info = {
-#ifdef WEBRTC_SUPPORT_OPUS
-            .format_id = ESP_CAPTURE_FMT_ID_OPUS,
-#else
-            .format_id = ESP_CAPTURE_FMT_ID_G711A,
-#endif
-            .sample_rate = cfg.peer_cfg.audio_info.sample_rate,
-            .channel = cfg.peer_cfg.audio_info.channel,
+            .format_id = ESP_CAPTURE_FMT_ID_NONE,
+            .sample_rate = 0,
+            .channel = 0,
             .bits_per_sample = 16,
         },
         .video_info = {

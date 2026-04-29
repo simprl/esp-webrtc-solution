@@ -163,38 +163,9 @@ static int build_capture_system(void)
 
 static int build_player_system()
 {
-    i2s_render_cfg_t i2s_cfg = {
-        .fixed_clock = true,
-        .play_handle = get_playback_handle(),
-    };
-    player_sys.audio_render = av_render_alloc_i2s_render(&i2s_cfg);
-    if (player_sys.audio_render == NULL) {
-        ESP_LOGE(TAG, "Fail to create audio render");
-        return -1;
-    }
-    lcd_render_cfg_t lcd_cfg = {
-        .lcd_handle = board_get_lcd_handle(),
-    };
-    player_sys.video_render = av_render_alloc_lcd_render(&lcd_cfg);
-
-    if (player_sys.video_render == NULL) {
-        ESP_LOGE(TAG, "Fail to create video render");
-        // Allow not display
-    }
-    av_render_cfg_t render_cfg = {
-        .audio_render = player_sys.audio_render,
-        .video_render = player_sys.video_render,
-        .audio_raw_fifo_size = 4096,
-        .audio_render_fifo_size = 6 * 1024,
-        .video_raw_fifo_size = 500 * 1024,
-        .allow_drop_data = false,
-        //.video_render_fifo_size = 4*1024,
-    };
-    player_sys.player = av_render_open(&render_cfg);
-    if (player_sys.player == NULL) {
-        ESP_LOGE(TAG, "Fail to create player");
-        return -1;
-    }
+    player_sys.audio_render = NULL;
+    player_sys.video_render = NULL;
+    player_sys.player = NULL;
     return 0;
 }
 

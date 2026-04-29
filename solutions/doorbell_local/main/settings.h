@@ -19,7 +19,7 @@ extern "C" {
  * @brief  Board name setting refer to `codec_board` README.md for more details
  */
 #if CONFIG_IDF_TARGET_ESP32P4
-#define TEST_BOARD_NAME "ESP32_P4_DEV_V14"
+#define TEST_BOARD_NAME "WAVESHARE_P4_OV5647"
 #else
 #define TEST_BOARD_NAME "S3_Korvo_V2"
 #endif
@@ -28,9 +28,9 @@ extern "C" {
  * @brief  Video resolution settings
  */
 #if CONFIG_IDF_TARGET_ESP32P4
-#define VIDEO_WIDTH  1920
-#define VIDEO_HEIGHT 1080
-#define VIDEO_FPS    25
+#define VIDEO_WIDTH  800
+#define VIDEO_HEIGHT 640
+#define VIDEO_FPS    15
 #else
 #define VIDEO_WIDTH  320
 #define VIDEO_HEIGHT 240
@@ -52,12 +52,27 @@ extern "C" {
 /**
  * @brief  Set for wifi ssid
  */
-#define WIFI_SSID     "XXXX"
+#define WIFI_SSID     "YOUR_WIFI_SSID"
 
 /**
  * @brief  Set for wifi password
  */
-#define WIFI_PASSWORD "XXXX"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+
+/**
+ * @brief  Existing project server WebSocket endpoint used as signaling hub
+ */
+#define SIGNALING_WS_URL "ws://192.168.1.178:18091/ws"
+
+/**
+ * @brief  Logical video endpoint identifier used on project WS server
+ */
+#define VIDEO_ENDPOINT_ID "video-p4-1"
+
+/**
+ * @brief  Default logical stream identifier for the primary camera stream
+ */
+#define VIDEO_STREAM_ID "main"
 
 /**
  * @brief  Whether enable data channel
@@ -72,7 +87,7 @@ extern "C" {
  *        When enable `NETWORK_USE_ETHERNET` will cause socket error
  *        User must replace it to a unused GPIO instead (like GPIO27)
  */
-#define DOOR_BELL_RING_BUTTON  35
+#define DOOR_BELL_RING_BUTTON  27
 #else
 /**
  * @brief  GPIO for ring button

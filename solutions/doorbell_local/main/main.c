@@ -7,7 +7,6 @@
    CONDITIONS OF ANY KIND, either express or implied.
 */
 
-#include <esp_wifi.h>
 #include <esp_event.h>
 #include <esp_log.h>
 #include <esp_system.h>
@@ -74,6 +73,9 @@ static int sys_cli(int argc, char **argv)
     return 0;
 }
 
+#ifndef CONFIG_NETWORK_USE_ETHERNET
+#include <esp_wifi.h>
+
 static int wifi_cli(int argc, char **argv)
 {
     if (argc < 1) {
@@ -83,6 +85,7 @@ static int wifi_cli(int argc, char **argv)
     char *password = argc > 2 ? argv[2] : NULL;
     return network_connect_wifi(ssid, password);
 }
+#endif
 
 
 static int capture_to_player_cli(int argc, char **argv)
@@ -156,11 +159,13 @@ static int init_console()
             .help = "Play capture content\n",
             .func = capture_to_player_cli,
         },
+#ifndef CONFIG_NETWORK_USE_ETHERNET
         {
             .command = "wifi",
             .help = "wifi ssid psw\r\n",
             .func = wifi_cli,
         },
+#endif
         {
             .command = "m",
             .help = "measure system loading\r\n",
@@ -223,7 +228,11 @@ static void capture_scheduler(const char *name, esp_capture_thread_schedule_cfg_
 static char *get_network_ip(void)
 {
     media_lib_ipv4_info_t ip_info;
+#ifdef CONFIG_NETWORK_USE_ETHERNET
+    media_lib_netif_get_ipv4_info(MEDIA_LIB_NET_TYPE_ETH, &ip_info);
+#else
     media_lib_netif_get_ipv4_info(MEDIA_LIB_NET_TYPE_STA, &ip_info);
+#endif
     return media_lib_ipv4_ntoa(&ip_info.ip);
 }
 
