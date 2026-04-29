@@ -17,7 +17,7 @@ extern "C" {
  * @brief  Board name setting refer to `codec_board` README.md for more details
  */
 #if CONFIG_IDF_TARGET_ESP32P4
-#define TEST_BOARD_NAME "ESP32_P4_DEV_V14"
+#define TEST_BOARD_NAME "WAVESHARE_P4_OV5647"
 #else
 #define TEST_BOARD_NAME "S3_Korvo_V2"
 #endif
@@ -26,9 +26,9 @@ extern "C" {
  * @brief  Video resolution settings
  */
 #if CONFIG_IDF_TARGET_ESP32P4
-#define VIDEO_WIDTH  1920
-#define VIDEO_HEIGHT 1080
-#define VIDEO_FPS    25
+#define VIDEO_WIDTH  800
+#define VIDEO_HEIGHT 640
+#define VIDEO_FPS    15
 #else
 #define VIDEO_WIDTH  320
 #define VIDEO_HEIGHT 240
@@ -38,32 +38,39 @@ extern "C" {
 /**
  * @brief  Set for wifi ssid
  */
-#define WIFI_SSID "XXXX"
+#define WIFI_SSID "YOUR_WIFI_SSID"
 
 /**
  * @brief  Set for wifi password
  */
-#define WIFI_PASSWORD "XXXX"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
 
 /**
  * @brief  WHIP server URL
  */
-#define WHIP_SERVER "http://XXXX/whip"
+#define WHIP_SERVER "http://91.231.182.91:8889/robotcam/whip"
 
 /**
  * @brief  WHIP server access token
  */
-#define WHIP_TOKEN "username:password"
+#define WHIP_TOKEN NULL
 
 /**
- * @brief  Enable ICE lite for WHIP
+ * @brief  STUN server used for ICE candidate gathering.
  */
-#define WEBRTC_USE_ICE_LITE
+#define WEBRTC_STUN_SERVER "stun:stun.l.google.com:19302"
+
+/**
+ * @brief  ICE-lite is intentionally disabled.
+ *
+ * This device is usually behind Wi-Fi/LTE NAT, so it must run full ICE.
+ * ICE-lite is only suitable for publicly reachable server-like peers.
+ */
 
 /**
  * @brief  Use opus encoder
  */
-#define WEBRTC_SUPPORT_OPUS
+/* Video-only baseline for first MediaMTX ingest test */
 
 #ifdef __cplusplus
 }

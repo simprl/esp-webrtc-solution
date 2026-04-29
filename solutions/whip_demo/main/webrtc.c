@@ -39,9 +39,12 @@ int start_webrtc(char *url, char *token)
         webrtc = NULL;
     }
     esp_peer_default_cfg_t peer_cfg = {
-#ifdef WEBRTC_USE_ICE_LITE
-        .ice_use_lite_mode = true,
-#endif
+        .agent_recv_timeout = 300,
+    };
+    esp_peer_ice_server_cfg_t ice_servers[] = {
+        {
+            .stun_url = WEBRTC_STUN_SERVER,
+        },
     };
     esp_peer_signaling_whip_cfg_t whip_cfg = {
         .auth_type = ESP_PEER_SIGNALING_WHIP_AUTH_TYPE_BASIC,
@@ -49,19 +52,16 @@ int start_webrtc(char *url, char *token)
     };
     esp_webrtc_cfg_t cfg = {
         .peer_cfg = {
-            .audio_info = {
-                .codec = ESP_PEER_AUDIO_CODEC_OPUS,
-                .sample_rate = 16000,
-                .channel = 1,
-            },
             .video_info = {
                 .codec = ESP_PEER_VIDEO_CODEC_H264,
                 .width = VIDEO_WIDTH,
                 .height = VIDEO_HEIGHT,
                 .fps = VIDEO_FPS,
             },
-            .audio_dir = ESP_PEER_MEDIA_DIR_SEND_ONLY,
+            .audio_dir = ESP_PEER_MEDIA_DIR_NONE,
             .video_dir = ESP_PEER_MEDIA_DIR_SEND_ONLY,
+            .server_lists = ice_servers,
+            .server_num = sizeof(ice_servers) / sizeof(ice_servers[0]),
             .no_auto_reconnect = true, // No auto connect peer when signaling connected
             .extra_cfg = &peer_cfg,
             .extra_size = sizeof(peer_cfg),

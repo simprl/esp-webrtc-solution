@@ -24,6 +24,7 @@
 #include "settings.h"
 #include "common.h"
 #include "esp_capture.h"
+#include "ota_http_server.h"
 
 #define RUN_ASYNC(name, body)           \
     void run_async##name(void *arg)     \
@@ -219,6 +220,7 @@ void app_main(void)
     media_sys_buildup();
     init_console();
     network_init(WIFI_SSID, WIFI_PASSWORD, network_event_handler);
+    ota_http_server_start();
     while (1) {
         media_lib_thread_sleep(2000);
         query_webrtc();
