@@ -48,6 +48,39 @@ bool network_is_connected(void)
 
 static wifi_config_t wifi_config;
 
+static wifi_init_config_t network_wifi_init_config(void)
+{
+    wifi_init_config_t cfg = {
+        .osi_funcs = &g_wifi_osi_funcs,
+        .wpa_crypto_funcs = g_wifi_default_wpa_crypto_funcs,
+        .static_rx_buf_num = 10,
+        .dynamic_rx_buf_num = 32,
+        .tx_buf_type = 1,
+        .static_tx_buf_num = WIFI_STATIC_TX_BUFFER_NUM,
+        .dynamic_tx_buf_num = WIFI_DYNAMIC_TX_BUFFER_NUM,
+        .rx_mgmt_buf_type = 0,
+        .rx_mgmt_buf_num = WIFI_RX_MGMT_BUF_NUM_DEF,
+        .cache_tx_buf_num = WIFI_CACHE_TX_BUFFER_NUM,
+        .csi_enable = WIFI_CSI_ENABLED,
+        .ampdu_rx_enable = WIFI_AMPDU_RX_ENABLED,
+        .ampdu_tx_enable = WIFI_AMPDU_TX_ENABLED,
+        .amsdu_tx_enable = WIFI_AMSDU_TX_ENABLED,
+        .nvs_enable = WIFI_NVS_ENABLED,
+        .nano_enable = WIFI_NANO_FORMAT_ENABLED,
+        .rx_ba_win = WIFI_DEFAULT_RX_BA_WIN,
+        .wifi_task_core_id = WIFI_TASK_CORE_ID,
+        .beacon_max_len = WIFI_SOFTAP_BEACON_MAX_LEN,
+        .mgmt_sbuf_num = WIFI_MGMT_SBUF_NUM,
+        .feature_caps = WIFI_FEATURE_CAPS,
+        .sta_disconnected_pm = WIFI_STA_DISCONNECTED_PM_ENABLED,
+        .espnow_max_encrypt_num = 7,
+        .tx_hetb_queue_num = WIFI_TX_HETB_QUEUE_NUM,
+        .dump_hesigb_enable = WIFI_DUMP_HESIGB_ENABLED,
+        .magic = WIFI_INIT_CONFIG_MAGIC,
+    };
+    return cfg;
+}
+
 #define PART_NAME     "wifi-set"
 #define WIFI_SSID_KEY "ssid"
 #define WIFI_PSW_KEY  "psw"
@@ -129,7 +162,7 @@ int network_init(const char *ssid, const char *password, network_connect_cb cb)
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_sta();
 
-    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    wifi_init_config_t cfg = network_wifi_init_config();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
 
     esp_event_handler_instance_t instance_any_id;
