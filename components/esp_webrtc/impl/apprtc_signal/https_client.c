@@ -83,7 +83,20 @@ esp_err_t _http_event_handler(esp_http_client_event_t *evt)
             break;
         case HTTP_EVENT_ON_DATA:
             ESP_LOGD(TAG, "HTTP_EVENT_ON_DATA, len=%d", evt->data_len);
-            if (!esp_http_client_is_chunked_response(evt->client)) {
+            if (esp_http_client_is_chunked_response(evt->client)) {
+                /* Local MediaMTX WHIP fix: collect chunked SDP answer bodies. */
+                if (evt->data_len) {
+                    uint8_t *data = realloc(info->data, info->fill_size + evt->data_len);
+                    if (data) {
+                        info->data = data;
+                        memcpy(info->data + info->fill_size, evt->data, evt->data_len);
+                        info->fill_size += evt->data_len;
+                        info->size = info->fill_size;
+                    } else {
+                        ESP_LOGE(TAG, "No memory for chunked response");
+                    }
+                }
+            } else {
                 int content_len = esp_http_client_get_content_length(evt->client);
                 if (info->data == NULL && content_len) {
                     info->data = malloc(content_len);

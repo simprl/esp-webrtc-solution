@@ -91,7 +91,7 @@ static void whip_sdp_answer(http_resp_t *resp, void *ctx)
     whip_signaling_t *sig = (whip_signaling_t *)ctx;
     printf("Get remote SDP %s\n", (char *)resp->data);
     SAFE_FREE(sig->remote_sdp);
-    sig->remote_sdp = (uint8_t *)malloc(resp->size);
+    sig->remote_sdp = (uint8_t *)calloc(1, resp->size + 1);
     if (sig->remote_sdp == NULL) {
         ESP_LOGE(TAG, "No enough memory for remote sdp");
         return;
